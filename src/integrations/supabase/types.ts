@@ -879,6 +879,45 @@ export type Database = {
         }
         Relationships: []
       }
+      troco_lancamentos: {
+        Row: {
+          colaborador: string
+          created_at: string
+          data: string
+          id: string
+          motivo: string
+          tipo: string
+          updated_at: string
+          user_id: string
+          valor: number
+          viagem: string
+        }
+        Insert: {
+          colaborador: string
+          created_at?: string
+          data?: string
+          id?: string
+          motivo?: string
+          tipo: string
+          updated_at?: string
+          user_id?: string
+          valor: number
+          viagem?: string
+        }
+        Update: {
+          colaborador?: string
+          created_at?: string
+          data?: string
+          id?: string
+          motivo?: string
+          tipo?: string
+          updated_at?: string
+          user_id?: string
+          valor?: number
+          viagem?: string
+        }
+        Relationships: []
+      }
       unidades_apontamentos: {
         Row: {
           created_at: string

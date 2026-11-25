@@ -71,6 +71,13 @@
       "when": 1795628354957,
       "tag": "0009_funcionarios",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795628726626,
+      "tag": "0010_troco_lancamentos",
+      "breakpoints": true
     }
   ]
 }
