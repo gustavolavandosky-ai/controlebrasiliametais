@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useDiarias } from "@/lib/diarias-store";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,6 +55,7 @@ function ViagensPage() {
   const { somenteLeitura } = useAccess();
   const { viagens, carregando, salvar, excluir, clientes, salvarCliente, enderecoEmpresa, salvarEnderecoEmpresa } = useViagens();
   const { veiculos, abastecimentos } = useAbastecimento();
+  const { colaboradores: colabsFunc } = useDiarias();
   const calcular = useServerFn(estimarRota);
   const [busca, setBusca] = useState("");
   const [pagina, setPagina] = useState(1);
@@ -236,7 +238,7 @@ function ViagensPage() {
             <div className="grid gap-3">
               <div className="grid grid-cols-2 gap-3">
                 <div><Label>Data</Label><Input type="date" value={form.data} onChange={(e) => setForm({ ...form, data: e.target.value })} /></div>
-                <div><Label>Motorista</Label><Input value={form.motorista} onChange={(e) => setForm({ ...form, motorista: e.target.value })} /></div>
+                <div><Label>Motorista</Label><Input list="func-motoristas" value={form.motorista} onChange={(e) => setForm({ ...form, motorista: e.target.value })} /><datalist id="func-motoristas">{colabsFunc.filter((c) => c.ativo).map((c) => <option key={c.id} value={c.nome} />)}</datalist></div>
               </div>
               <div><Label>Caminhão</Label>
                 <select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.veiculoId ?? ""}

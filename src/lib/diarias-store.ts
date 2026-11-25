@@ -24,6 +24,11 @@ export interface Colaborador {
   id: string;
   nome: string;
   equipe: string;
+  funcao: string;
+  telefone: string;
+  documento: string;
+  observacao: string;
+  ativo: boolean;
 }
 
 export interface TipoDiaria {
@@ -133,7 +138,7 @@ async function fetchColaboradores(): Promise<Colaborador[]> {
     .select("*")
     .order("nome", { ascending: true });
   if (error) throw error;
-  return (data ?? []).map((r) => ({ id: r.id, nome: r.nome, equipe: r.equipe ?? "" }));
+  return (data ?? []).map((r) => ({ id: r.id, nome: r.nome, equipe: r.equipe ?? "", funcao: r.funcao ?? "", telefone: r.telefone ?? "", documento: r.documento ?? "", observacao: r.observacao ?? "", ativo: r.ativo !== false }));
 }
 
 async function fetchTipos(): Promise<TipoDiaria[]> {
@@ -279,7 +284,7 @@ export function useDiarias() {
   );
 
   const salvarColaborador = useCallback(
-    async (valores: { nome: string; equipe: string | null }, id?: string) => {
+    async (valores: { nome: string; equipe: string | null; funcao?: string; telefone?: string; documento?: string; observacao?: string; ativo?: boolean }, id?: string) => {
       if (id) {
         const { error } = await supabase.from("colaboradores").update(valores).eq("id", id);
         if (error) throw error;

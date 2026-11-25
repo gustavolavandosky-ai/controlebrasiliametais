@@ -17,6 +17,7 @@ import { Route as AuthenticatedAcessosRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedBagsRouteImport } from './routes/_authenticated/bags'
 import { Route as AuthenticatedDevolucoesRouteImport } from './routes/_authenticated/devolucoes'
 import { Route as AuthenticatedEstoqueRouteImport } from './routes/_authenticated/estoque'
+import { Route as AuthenticatedFuncionariosRouteImport } from './routes/_authenticated/funcionarios'
 import { Route as AuthenticatedProdutosRouteImport } from './routes/_authenticated/produtos'
 import { Route as AuthenticatedTrajetosRouteImport } from './routes/_authenticated/trajetos'
 import { Route as AuthenticatedViagensRouteImport } from './routes/_authenticated/viagens'
@@ -72,6 +73,12 @@ const AuthenticatedEstoqueRoute = AuthenticatedEstoqueRouteImport.update({
   path: '/estoque',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedFuncionariosRoute =
+  AuthenticatedFuncionariosRouteImport.update({
+    id: '/funcionarios',
+    path: '/funcionarios',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedProdutosRoute = AuthenticatedProdutosRouteImport.update({
   id: '/produtos',
   path: '/produtos',
@@ -158,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/bags': typeof AuthenticatedBagsRoute
   '/devolucoes': typeof AuthenticatedDevolucoesRoute
   '/estoque': typeof AuthenticatedEstoqueRoute
+  '/funcionarios': typeof AuthenticatedFuncionariosRoute
   '/produtos': typeof AuthenticatedProdutosRoute
   '/trajetos': typeof AuthenticatedTrajetosRoute
   '/viagens': typeof AuthenticatedViagensRoute
@@ -181,6 +189,7 @@ export interface FileRoutesByTo {
   '/bags': typeof AuthenticatedBagsRoute
   '/devolucoes': typeof AuthenticatedDevolucoesRoute
   '/estoque': typeof AuthenticatedEstoqueRoute
+  '/funcionarios': typeof AuthenticatedFuncionariosRoute
   '/produtos': typeof AuthenticatedProdutosRoute
   '/trajetos': typeof AuthenticatedTrajetosRoute
   '/viagens': typeof AuthenticatedViagensRoute
@@ -206,6 +215,7 @@ export interface FileRoutesById {
   '/_authenticated/bags': typeof AuthenticatedBagsRoute
   '/_authenticated/devolucoes': typeof AuthenticatedDevolucoesRoute
   '/_authenticated/estoque': typeof AuthenticatedEstoqueRoute
+  '/_authenticated/funcionarios': typeof AuthenticatedFuncionariosRoute
   '/_authenticated/produtos': typeof AuthenticatedProdutosRoute
   '/_authenticated/trajetos': typeof AuthenticatedTrajetosRoute
   '/_authenticated/viagens': typeof AuthenticatedViagensRoute
@@ -231,6 +241,7 @@ export interface FileRouteTypes {
     | '/bags'
     | '/devolucoes'
     | '/estoque'
+    | '/funcionarios'
     | '/produtos'
     | '/trajetos'
     | '/viagens'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/bags'
     | '/devolucoes'
     | '/estoque'
+    | '/funcionarios'
     | '/produtos'
     | '/trajetos'
     | '/viagens'
@@ -278,6 +290,7 @@ export interface FileRouteTypes {
     | '/_authenticated/bags'
     | '/_authenticated/devolucoes'
     | '/_authenticated/estoque'
+    | '/_authenticated/funcionarios'
     | '/_authenticated/produtos'
     | '/_authenticated/trajetos'
     | '/_authenticated/viagens'
@@ -356,6 +369,13 @@ declare module '@tanstack/react-router' {
       path: '/estoque'
       fullPath: '/estoque'
       preLoaderRoute: typeof AuthenticatedEstoqueRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/funcionarios': {
+      id: '/_authenticated/funcionarios'
+      path: '/funcionarios'
+      fullPath: '/funcionarios'
+      preLoaderRoute: typeof AuthenticatedFuncionariosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/produtos': {
@@ -465,6 +485,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBagsRoute: typeof AuthenticatedBagsRoute
   AuthenticatedDevolucoesRoute: typeof AuthenticatedDevolucoesRoute
   AuthenticatedEstoqueRoute: typeof AuthenticatedEstoqueRoute
+  AuthenticatedFuncionariosRoute: typeof AuthenticatedFuncionariosRoute
   AuthenticatedProdutosRoute: typeof AuthenticatedProdutosRoute
   AuthenticatedTrajetosRoute: typeof AuthenticatedTrajetosRoute
   AuthenticatedViagensRoute: typeof AuthenticatedViagensRoute
@@ -487,6 +508,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBagsRoute: AuthenticatedBagsRoute,
   AuthenticatedDevolucoesRoute: AuthenticatedDevolucoesRoute,
   AuthenticatedEstoqueRoute: AuthenticatedEstoqueRoute,
+  AuthenticatedFuncionariosRoute: AuthenticatedFuncionariosRoute,
   AuthenticatedProdutosRoute: AuthenticatedProdutosRoute,
   AuthenticatedTrajetosRoute: AuthenticatedTrajetosRoute,
   AuthenticatedViagensRoute: AuthenticatedViagensRoute,

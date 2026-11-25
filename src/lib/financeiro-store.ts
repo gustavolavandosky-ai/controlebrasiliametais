@@ -12,6 +12,8 @@ export interface Gasto {
   id: string;
   centroId: string | null;
   veiculoId?: string | null;
+  colaboradorId?: string | null;
+  reembolsoPendente?: boolean;
   data: string;
   descricao: string;
   categoria: string;
@@ -24,6 +26,10 @@ export interface Gasto {
 }
 
 export type GastoInput = Omit<Gasto, "id" | "createdAt">;
+
+export const CATEGORIA_FUNCIONARIOS = "Despesas funcionários";
+export const ehDespesaFuncionario = (c: string) =>
+  c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase() === "DESPESAS FUNCIONARIOS";
 
 export const FORMAS_PAGAMENTO = ["Dinheiro", "PIX", "Cartão de crédito", "Cartão de débito", "Boleto", "Transferência", "Outro"];
 
@@ -65,6 +71,8 @@ async function fetchGastos(): Promise<Gasto[]> {
         id: r.id,
         centroId: r.centro_id ?? null,
         veiculoId: (r as any).veiculo_id ?? null,
+        colaboradorId: r.colaborador_id ?? null,
+        reembolsoPendente: !!r.reembolso_pendente,
         data: r.data,
         descricao: r.descricao ?? "",
         categoria: r.categoria ?? "",
@@ -85,6 +93,8 @@ function toRow(g: GastoInput) {
   return {
     centro_id: g.centroId || null,
     ...(g.veiculoId !== undefined ? { veiculo_id: g.veiculoId || null } : {}),
+    ...(g.colaboradorId !== undefined ? { colaborador_id: g.colaboradorId || null } : {}),
+    ...(g.reembolsoPendente !== undefined ? { reembolso_pendente: g.reembolsoPendente } : {}),
     data: g.data,
     descricao: g.descricao,
     categoria: g.categoria,

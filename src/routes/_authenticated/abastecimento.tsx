@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
+import { useDiarias } from "@/lib/diarias-store";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -71,8 +72,9 @@ function AbastecimentoPage() {
     return { valor, litros, km, media: litrosKm > 0 ? km / litrosKm : null, porComb };
   }, [doSel, medias]);
 
+  const { colaboradores: colabsFunc } = useDiarias();
   const motoristas = useMemo(
-    () => [...new Set(abastecimentos.map((a) => a.motorista).filter(Boolean))].sort(),
+    () => [...new Set([...colabsFunc.filter((c) => c.ativo).map((c) => c.nome), ...abastecimentos.map((a) => a.motorista).filter(Boolean)])].sort(),
     [abastecimentos],
   );
 

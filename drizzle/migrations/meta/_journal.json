@@ -64,6 +64,13 @@
       "when": 1794540061644,
       "tag": "0008_volta_consumo_e_caminhao_diarias",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795628354957,
+      "tag": "0009_funcionarios",
+      "breakpoints": true
     }
   ]
 }

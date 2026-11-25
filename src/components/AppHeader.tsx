@@ -16,6 +16,7 @@ const SETORES = [
   { to: "/bags", label: "Bags", Icon: ShoppingBag },
   { to: "/abastecimento", label: "Abastecimento", Icon: Fuel },
   { to: "/financeiro", label: "Financeiro", Icon: Wallet },
+  { to: "/funcionarios", label: "Funcionários", Icon: Users },
   { to: "/veiculos", label: "Veículos", Icon: Truck },
   { to: "/trajetos", label: "Trajetos", Icon: Route },
   { to: "/viagens", label: "Viagens", Icon: Plane },

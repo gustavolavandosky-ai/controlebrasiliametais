@@ -168,26 +168,41 @@ export type Database = {
       }
       colaboradores: {
         Row: {
+          ativo: boolean
           created_at: string
+          documento: string
           equipe: string | null
+          funcao: string
           id: string
           nome: string
+          observacao: string
+          telefone: string
           updated_at: string
           user_id: string
         }
         Insert: {
+          ativo?: boolean
           created_at?: string
+          documento?: string
           equipe?: string | null
+          funcao?: string
           id?: string
           nome: string
+          observacao?: string
+          telefone?: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          ativo?: boolean
           created_at?: string
+          documento?: string
           equipe?: string | null
+          funcao?: string
           id?: string
           nome?: string
+          observacao?: string
+          telefone?: string
           updated_at?: string
           user_id?: string
         }
@@ -492,6 +507,7 @@ export type Database = {
         Row: {
           categoria: string
           centro_id: string | null
+          colaborador_id: string | null
           created_at: string
           data: string
           descricao: string
@@ -500,6 +516,7 @@ export type Database = {
           id: string
           nota_fiscal: string
           observacao: string
+          reembolso_pendente: boolean
           updated_at: string
           user_id: string
           valor: number
@@ -508,6 +525,7 @@ export type Database = {
         Insert: {
           categoria?: string
           centro_id?: string | null
+          colaborador_id?: string | null
           created_at?: string
           data?: string
           descricao?: string
@@ -516,6 +534,7 @@ export type Database = {
           id?: string
           nota_fiscal?: string
           observacao?: string
+          reembolso_pendente?: boolean
           updated_at?: string
           user_id: string
           valor?: number
@@ -524,6 +543,7 @@ export type Database = {
         Update: {
           categoria?: string
           centro_id?: string | null
+          colaborador_id?: string | null
           created_at?: string
           data?: string
           descricao?: string
@@ -532,6 +552,7 @@ export type Database = {
           id?: string
           nota_fiscal?: string
           observacao?: string
+          reembolso_pendente?: boolean
           updated_at?: string
           user_id?: string
           valor?: number
@@ -543,6 +564,13 @@ export type Database = {
             columns: ["centro_id"]
             isOneToOne: false
             referencedRelation: "centros_custo"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gastos_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "colaboradores"
             referencedColumns: ["id"]
           },
           {

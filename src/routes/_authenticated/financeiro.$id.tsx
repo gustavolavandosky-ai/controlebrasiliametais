@@ -11,7 +11,10 @@ import { ArrowLeft, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAccess } from "@/hooks/use-access";
 import { useAbastecimento } from "@/lib/abastecimento-store";
+import { useDiarias } from "@/lib/diarias-store";
 import {
+  CATEGORIA_FUNCIONARIOS,
+  ehDespesaFuncionario,
   FORMAS_PAGAMENTO,
   formatarData,
   formatarMoeda,
@@ -38,7 +41,7 @@ const POR_PAGINA = 50;
 const hoje = () => new Date().toISOString().slice(0, 10);
 
 function vazio(centroId: string): GastoInput {
-  return { centroId, veiculoId: null, data: hoje(), descricao: "", categoria: "", fornecedor: "", formaPagamento: "PIX", notaFiscal: "", valor: 0, observacao: "" };
+  return { centroId, veiculoId: null, colaboradorId: null, reembolsoPendente: false, data: hoje(), descricao: "", categoria: "", fornecedor: "", formaPagamento: "PIX", notaFiscal: "", valor: 0, observacao: "" };
 }
 
 function CentroPage() {
@@ -71,7 +74,8 @@ function CentroPage() {
   const total = lista.reduce((s, g) => s + g.valor, 0);
   const mesAtual = new Date().toISOString().slice(0, 7);
   const totalMes = doCentro.filter((g) => g.data.startsWith(mesAtual)).reduce((s, g) => s + g.valor, 0);
-  const categorias = useMemo(() => [...new Set(gastos.map((g) => g.categoria).filter(Boolean))].sort(), [gastos]);
+  const categorias = useMemo(() => [...new Set([CATEGORIA_FUNCIONARIOS, ...gastos.map((g) => g.categoria).filter(Boolean)])].sort(), [gastos]);
+  const { colaboradores } = useDiarias();
 
   const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
   const pg = Math.min(pagina, totalPaginas);
@@ -259,6 +263,21 @@ function CentroPage() {
                   {categorias.map((c) => <option key={c} value={c} />)}
                 </datalist>
               </div>
+              {ehDespesaFuncionario(form.categoria) && (
+                <div className="grid gap-2 rounded-md border p-3 sm:col-span-2 sm:grid-cols-2">
+                  <div className="grid gap-1">
+                    <Label htmlFor="f-func">Funcionário</Label>
+                    <select id="f-func" className="h-9 rounded-md border bg-background px-3 text-sm" value={form.colaboradorId ?? ""} onChange={(e) => set("colaboradorId", e.target.value || null)}>
+                      <option value="">Selecione</option>
+                      {colaboradores.filter((c) => c.ativo || c.id === form.colaboradorId).map((c) => (<option key={c.id} value={c.id}>{c.nome}{c.funcao ? ` · ${c.funcao}` : ""}</option>))}
+                    </select>
+                  </div>
+                  <label className="flex items-center gap-2 text-sm sm:mt-6">
+                    <input type="checkbox" checked={!!form.reembolsoPendente} onChange={(e) => set("reembolsoPendente", e.target.checked)} />
+                    Reembolso pendente ao funcionário
+                  </label>
+                </div>
+              )}
               <div className="grid gap-1">
                 <Label htmlFor="f-forn">Fornecedor</Label>
                 <Input id="f-forn" value={form.fornecedor} onChange={(e) => set("fornecedor", e.target.value)} />
