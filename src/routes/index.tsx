@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { Boxes } from "lucide-react";
+import logo from "@/assets/logo.png";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -36,13 +36,15 @@ function Landing() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-6">
       <div className="max-w-lg text-center">
-        <Boxes className="mx-auto h-12 w-12 text-primary" />
+        <img src={logo} alt="Brasília Metais" className="mx-auto h-28 w-28 rounded-full object-contain" />
         <h1 className="mt-4 text-3xl font-semibold tracking-tight">
           ERP - BRASILIA METAIS
         </h1>
-        <p className="mt-3 text-muted-foreground">
-          Seus produtos e lançamentos ficam salvos na nuvem — acesse os mesmos dados
-          do celular e do computador.
+        <p
+          className="mt-3 text-2xl text-primary"
+          style={{ fontFamily: '"Great Vibes", "Dancing Script", cursive' }}
+        >
+          Tudo posso naquele que me fortalece
         </p>
         <Button
           className="mt-6"
