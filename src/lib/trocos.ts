@@ -28,3 +28,31 @@ export function resumirTrocos(
   });
   return out.sort((a, b) => b.saldo - a.saldo || a.colaborador.localeCompare(b.colaborador));
 }
+
+// ===== Controle novo (troco_lancamentos), começa do zero =====
+export type TipoTroco = "deve" | "receber" | "pago_deve" | "pago_receber";
+export const TIPOS_TROCO: Record<TipoTroco, string> = {
+  deve: "Deve (pegou troco/adiantamento)",
+  pago_deve: "Devolveu / foi descontado",
+  receber: "Tem a receber (reembolso)",
+  pago_receber: "Reembolso pago",
+};
+export interface TrocoLancamento { id: string; colaborador: string; tipo: TipoTroco; valor: number; data: string; motivo: string; viagem: string }
+export interface SaldoTroco { colaborador: string; deve: number; receber: number; liquido: number }
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+/** deve = deve − devolvido; receber = a receber − pago; líquido = receber − deve (positivo: empresa deve a ele). */
+export function saldosTroco(ls: Pick<TrocoLancamento, "colaborador" | "tipo" | "valor">[]): SaldoTroco[] {
+  const m = new Map<string, SaldoTroco>();
+  for (const l of ls) {
+    const k = l.colaborador.trim().toUpperCase();
+    let s = m.get(k);
+    if (!s) { s = { colaborador: l.colaborador.trim(), deve: 0, receber: 0, liquido: 0 }; m.set(k, s); }
+    if (l.tipo === "deve") s.deve += l.valor;
+    else if (l.tipo === "pago_deve") s.deve -= l.valor;
+    else if (l.tipo === "receber") s.receber += l.valor;
+    else s.receber -= l.valor;
+  }
+  return [...m.values()].map((s) => ({ ...s, deve: r2(s.deve), receber: r2(s.receber), liquido: r2(s.receber - s.deve) }))
+    .sort((a, b) => b.deve + b.receber - (a.deve + a.receber) || a.colaborador.localeCompare(b.colaborador));
+}

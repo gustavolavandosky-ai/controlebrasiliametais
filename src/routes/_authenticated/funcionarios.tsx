@@ -15,7 +15,7 @@ import { useAccess } from "@/hooks/use-access";
 import { useDiarias, type Colaborador } from "@/lib/diarias-store";
 import { useFinanceiro, ehDespesaFuncionario, formatarData, formatarMoeda } from "@/lib/financeiro-store";
 import { useViagens } from "@/lib/viagens-store";
-import { resumirTrocos } from "@/lib/trocos";
+import { saldosTroco, type TipoTroco } from "@/lib/trocos";
 
 export const Route = createFileRoute("/_authenticated/funcionarios")({
   head: () => ({
@@ -41,14 +41,14 @@ function FuncionariosPage() {
   const { gastos } = useFinanceiro();
   const { viagens } = useViagens();
   const descQ = useQuery({
-    queryKey: ["troco_descontos"],
+    queryKey: ["troco_lancamentos"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("troco_descontos").select("*");
+      const { data, error } = await supabase.from("troco_lancamentos").select("colaborador,tipo,valor");
       if (error) throw error;
-      return (data ?? []).map((r) => ({ colaborador: r.colaborador, valor: Number(r.valor) }));
+      return (data ?? []).map((r) => ({ colaborador: r.colaborador, tipo: r.tipo as TipoTroco, valor: Number(r.valor) }));
     },
   });
-  const trocos = useMemo(() => resumirTrocos(diarias, descQ.data ?? []), [diarias, descQ.data]);
+  const trocos = useMemo(() => saldosTroco(descQ.data ?? []), [descQ.data]);
 
   const [busca, setBusca] = useState("");
   const [mostrarInativos, setMostrarInativos] = useState(false);
@@ -61,7 +61,7 @@ function FuncionariosPage() {
   function pendencias(c: Colaborador) {
     const t = trocos.find((r) => norm(r.colaborador) === norm(c.nome));
     const reemb = gastos.filter((g) => g.colaboradorId === c.id && g.reembolsoPendente).reduce((s, g) => s + g.valor, 0);
-    return { troco: Math.max(0, t?.saldo ?? 0), reemb };
+    return { troco: Math.max(0, t?.deve ?? 0), reemb: reemb + Math.max(0, t?.receber ?? 0) };
   }
 
   async function salvar() {
@@ -182,7 +182,7 @@ function Relatorio({ c, diarias, gastos, viagens, pend }: {
       </Secao>
       <Secao t="Viagens (diárias)">
         {ds.length === 0 ? <Vazio /> : ds.slice(0, 100).map((d) => (
-          <Linha key={d.id} a={`${formatarData(d.data)} · ${d.destino || "—"} · ${d.tipo}${d.troco ? ` · troco ${formatarMoeda(d.troco)}` : ""}`} b={formatarMoeda(d.valor)} />
+          <Linha key={d.id} a={`${formatarData(d.data)} · ${d.destino || "—"} · ${d.tipo}`} b={formatarMoeda(d.valor)} />
         ))}
       </Secao>
       <Secao t="Trajetos como motorista">
