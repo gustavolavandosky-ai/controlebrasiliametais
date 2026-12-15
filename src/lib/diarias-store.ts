@@ -195,6 +195,10 @@ export function useDiarias() {
       qc.invalidateQueries({ queryKey: ["tipos_diaria"] }),
       qc.invalidateQueries({ queryKey: ["destinos"] }),
       qc.invalidateQueries({ queryKey: ["equipes"] }),
+      qc.invalidateQueries({ queryKey: ["caixa_movimentos"] }),
+      qc.invalidateQueries({ queryKey: ["caixa_totais"] }),
+      qc.invalidateQueries({ queryKey: ["troco_lancamentos"] }),
+      qc.invalidateQueries({ queryKey: ["caixa_diaria_grupo"] }),
     ]);
   }, [qc]);
 
@@ -236,7 +240,7 @@ export function useDiarias() {
 
   const deleteDiaria = useCallback(
     async (id: string) => {
-      const { error } = await supabase.from("diarias").delete().eq("id", id);
+      const { error } = await supabase.rpc("caixa_excluir_diarias", { _ids: [id] });
       if (error) throw error;
       await invalidate();
     },
@@ -245,7 +249,7 @@ export function useDiarias() {
 
   const deleteDiarias = useCallback(
     async (ids: string[]) => {
-      const { error } = await supabase.from("diarias").delete().in("id", ids);
+      const { error } = await supabase.rpc("caixa_excluir_diarias", { _ids: ids });
       if (error) throw error;
       await invalidate();
     },
@@ -254,9 +258,28 @@ export function useDiarias() {
 
   /** Salva um lançamento de equipe: uma linha por colaborador, com o mesmo grupo. */
   const salvarGrupo = useCallback(
-    async (linhas: DiariaInput[], substituirIds: string[] = []) => {
+    async (
+      linhas: DiariaInput[],
+      substituirIds: string[] = [],
+      caixa: { pagar: boolean; grupoEraDoCaixa: boolean } = { pagar: false, grupoEraDoCaixa: false },
+    ) => {
       const user_id = await requireUserId();
       const grupoId = crypto.randomUUID();
+      if (caixa.pagar || caixa.grupoEraDoCaixa) {
+        const linhasCaixa = linhas.map((l) => {
+          const { user_id: _ignored, ...row } = toRow({ ...l, grupoId }, user_id);
+          return row;
+        });
+        const { error } = await supabase.rpc("caixa_salvar_diarias", {
+          _linhas: linhasCaixa,
+          _substituir_ids: substituirIds,
+          _grupo_id: grupoId,
+          _pagar_caixa: caixa.pagar,
+        });
+        if (error) throw error;
+        await invalidate();
+        return;
+      }
       if (substituirIds.length > 0) {
         const { error } = await supabase.from("diarias").delete().in("id", substituirIds);
         if (error) throw error;

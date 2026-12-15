@@ -29,6 +29,7 @@ export type Database = {
           valor: number
           veiculo_id: string
         }
+        ComputedFields: never
         Insert: {
           combustivel?: string
           created_at?: string
@@ -81,6 +82,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cliente?: string
           created_at?: string
@@ -109,6 +111,72 @@ export type Database = {
         }
         Relationships: []
       }
+      caixa_movimentos: {
+        Row: {
+          colaborador: string
+          created_at: string
+          data: string
+          descricao: string
+          diaria_grupo_id: string | null
+          hora: string
+          id: string
+          observacao: string
+          tipo: string
+          troco_lancamento_id: string | null
+          updated_at: string
+          user_id: string
+          valor: number
+          valor_despesa: number
+          valor_troco: number
+          viagem: string
+        }
+        ComputedFields: never
+        Insert: {
+          colaborador?: string
+          created_at?: string
+          data?: string
+          descricao?: string
+          diaria_grupo_id?: string | null
+          hora?: string
+          id?: string
+          observacao?: string
+          tipo: string
+          troco_lancamento_id?: string | null
+          updated_at?: string
+          user_id?: string
+          valor: number
+          valor_despesa?: number
+          valor_troco?: number
+          viagem?: string
+        }
+        Update: {
+          colaborador?: string
+          created_at?: string
+          data?: string
+          descricao?: string
+          diaria_grupo_id?: string | null
+          hora?: string
+          id?: string
+          observacao?: string
+          tipo?: string
+          troco_lancamento_id?: string | null
+          updated_at?: string
+          user_id?: string
+          valor?: number
+          valor_despesa?: number
+          valor_troco?: number
+          viagem?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "caixa_movimentos_troco_lancamento_id_fkey"
+            columns: ["troco_lancamento_id"]
+            isOneToOne: false
+            referencedRelation: "troco_lancamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       centros_custo: {
         Row: {
           created_at: string
@@ -118,6 +186,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descricao?: string
@@ -146,6 +215,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           endereco?: string
@@ -180,6 +250,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -217,6 +288,7 @@ export type Database = {
           updated_at: string
           usado_em: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           criado_por: string
@@ -243,6 +315,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -273,6 +346,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data?: string
@@ -319,6 +393,7 @@ export type Database = {
           valor: number
           veiculo_id: string | null
         }
+        ComputedFields: never
         Insert: {
           colaborador: string
           created_at?: string
@@ -370,6 +445,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           endereco?: string
@@ -400,6 +476,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data?: string
@@ -452,6 +529,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           estoque_inicial?: number
@@ -485,6 +563,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cor?: string
           created_at?: string
@@ -522,6 +601,7 @@ export type Database = {
           valor: number
           veiculo_id: string | null
         }
+        ComputedFields: never
         Insert: {
           categoria?: string
           centro_id?: string | null
@@ -593,6 +673,7 @@ export type Database = {
           user_id: string
           veiculo_id: string
         }
+        ComputedFields: never
         Insert: {
           alterado_por: string
           created_at?: string
@@ -638,6 +719,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data?: string
@@ -696,6 +778,7 @@ export type Database = {
           valor: number
           veiculo_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data?: string
@@ -756,6 +839,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dono_id?: string | null
@@ -792,6 +876,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           estoque_inicial?: number
@@ -825,6 +910,7 @@ export type Database = {
           user_id: string
           valor_padrao: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -855,6 +941,7 @@ export type Database = {
           user_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           colaborador: string
           created_at?: string
@@ -881,9 +968,11 @@ export type Database = {
       }
       troco_lancamentos: {
         Row: {
+          caixa_movimento_id: string | null
           colaborador: string
           created_at: string
           data: string
+          diaria_grupo_id: string | null
           id: string
           motivo: string
           tipo: string
@@ -892,10 +981,13 @@ export type Database = {
           valor: number
           viagem: string
         }
+        ComputedFields: never
         Insert: {
+          caixa_movimento_id?: string | null
           colaborador: string
           created_at?: string
           data?: string
+          diaria_grupo_id?: string | null
           id?: string
           motivo?: string
           tipo: string
@@ -905,9 +997,11 @@ export type Database = {
           viagem?: string
         }
         Update: {
+          caixa_movimento_id?: string | null
           colaborador?: string
           created_at?: string
           data?: string
+          diaria_grupo_id?: string | null
           id?: string
           motivo?: string
           tipo?: string
@@ -916,7 +1010,15 @@ export type Database = {
           valor?: number
           viagem?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "troco_lancamentos_caixa_movimento_id_fkey"
+            columns: ["caixa_movimento_id"]
+            isOneToOne: false
+            referencedRelation: "caixa_movimentos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       unidades_apontamentos: {
         Row: {
@@ -932,6 +1034,7 @@ export type Database = {
           tipo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data?: string
@@ -980,6 +1083,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ano?: string
           created_at?: string
@@ -1036,6 +1140,7 @@ export type Database = {
           volta_chegada_em: string | null
           volta_saida_em: string | null
         }
+        ComputedFields: never
         Insert: {
           chegada_em?: string | null
           cliente_id?: string | null
@@ -1120,6 +1225,38 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      caixa_excluir_diarias: { Args: { _ids: string[] }; Returns: undefined }
+      caixa_registrar_acerto: {
+        Args: {
+          _colaborador: string
+          _data: string
+          _hora: string
+          _motivo: string
+          _tipo: string
+          _valor: number
+          _viagem: string
+        }
+        Returns: string
+      }
+      caixa_salvar_diarias: {
+        Args: {
+          _grupo_id: string
+          _linhas: Json
+          _pagar_caixa: boolean
+          _substituir_ids: string[]
+        }
+        Returns: string
+      }
+      caixa_totais: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          devolucoes_hoje: number
+          gasto_hoje: number
+          gasto_mes: number
+          saldo: number
+          suprimentos_hoje: number
+        }[]
+      }
       corrigir_km_veiculo: {
         Args: { _km: number; _motivo: string; _veiculo: string }
         Returns: undefined
@@ -1127,7 +1264,7 @@ export type Database = {
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       pode_ver: { Args: { _dono: string }; Returns: boolean }
       registrar_perfil: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           dono_id: string | null

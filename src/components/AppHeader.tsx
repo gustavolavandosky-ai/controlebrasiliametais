@@ -5,12 +5,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useAccess } from "@/hooks/use-access";
-import { LogOut, Users, Boxes, CalendarDays, Undo2, HardHat, ShoppingBag, Fuel, Wallet, Menu, Route, Truck, Plane } from "lucide-react";
+import { LogOut, Users, Boxes, CalendarDays, Undo2, HardHat, ShoppingBag, Fuel, Wallet, Menu, Route, Truck, Plane, HandCoins } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const SETORES = [
   { to: "/estoque", label: "Estoque", Icon: Boxes },
   { to: "/diarias", label: "Diárias", Icon: CalendarDays },
+  { to: "/caixa", label: "Caixa de Viagens", Icon: HandCoins },
   { to: "/devolucoes", label: "Devoluções", Icon: Undo2 },
   { to: "/epi", label: "EPI", Icon: HardHat },
   { to: "/bags", label: "Bags", Icon: ShoppingBag },

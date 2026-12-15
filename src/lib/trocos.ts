@@ -37,7 +37,17 @@ export const TIPOS_TROCO: Record<TipoTroco, string> = {
   receber: "Tem a receber (reembolso)",
   pago_receber: "Reembolso pago",
 };
-export interface TrocoLancamento { id: string; colaborador: string; tipo: TipoTroco; valor: number; data: string; motivo: string; viagem: string }
+export interface TrocoLancamento {
+  id: string;
+  colaborador: string;
+  tipo: TipoTroco;
+  valor: number;
+  data: string;
+  motivo: string;
+  viagem: string;
+  caixaMovimentoId: string | null;
+  diariaGrupoId: string | null;
+}
 export interface SaldoTroco { colaborador: string; deve: number; receber: number; liquido: number }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
