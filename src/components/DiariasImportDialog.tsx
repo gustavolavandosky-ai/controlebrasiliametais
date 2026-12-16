@@ -127,7 +127,7 @@ export function DiariasImportDialog({
           <DialogTitle>Importar diárias</DialogTitle>
           <DialogDescription>
             Planilha com as colunas Data, Colaborador, Tipo, Valor, Destino, Situação e
-            Troco.
+            Troco. Desde 14/12/2026, Valor + Troco será retirado do Caixa de Viagens.
           </DialogDescription>
         </DialogHeader>
 

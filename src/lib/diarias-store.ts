@@ -296,12 +296,14 @@ export function useDiarias() {
   const importarDiarias = useCallback(
     async (rows: DiariaInput[]) => {
       const user_id = await requireUserId();
-      const { error } = await supabase
-        .from("diarias")
-        .insert(rows.map((r) => toRow(r, user_id)));
+      const linhas = rows.map((r) => {
+        const { user_id: _ignored, ...row } = toRow(r, user_id);
+        return row;
+      });
+      const { data, error } = await supabase.rpc("caixa_importar_diarias", { _linhas: linhas });
       if (error) throw error;
       await invalidate();
-      return rows.length;
+      return data;
     },
     [invalidate],
   );

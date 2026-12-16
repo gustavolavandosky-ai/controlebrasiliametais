@@ -85,6 +85,13 @@
       "when": 1797362297719,
       "tag": "0011_caixa_viagens_integrado",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797418616732,
+      "tag": "0012_diarias_obrigatorias_no_caixa_desde_14_12",
+      "breakpoints": true
     }
   ]
 }

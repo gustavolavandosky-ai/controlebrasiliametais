@@ -6,6 +6,11 @@ import { saldosTroco, type TrocoLancamento } from "@/lib/trocos";
 export const CAIXA_KEY = ["caixa_movimentos"];
 export const CAIXA_TOTAIS_KEY = ["caixa_totais"];
 export const TROCOS_KEY = ["troco_lancamentos"];
+export const INICIO_CAIXA_OBRIGATORIO = "2026-12-14";
+
+export const diariaUsaCaixa = (data: string) => data >= INICIO_CAIXA_OBRIGATORIO;
+export const trocoPorValorEntregue = (despesa: number, entregue: number) =>
+  Math.round(Math.max(0, entregue - despesa) * 100) / 100;
 
 export type TipoCaixa =
   | "suprimento"
@@ -148,7 +153,7 @@ async function fetchTrocos(): Promise<TrocoLancamento[]> {
     out.push(...rows.map((r) => ({
       id: r.id,
       colaborador: r.colaborador,
-      tipo: r.tipo,
+      tipo: r.tipo as TrocoLancamento["tipo"],
       valor: Number(r.valor),
       data: r.data,
       motivo: r.motivo,

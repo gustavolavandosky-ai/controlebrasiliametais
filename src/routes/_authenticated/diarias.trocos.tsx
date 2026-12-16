@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, HandCoins, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccess } from "@/hooks/use-access";
@@ -40,9 +40,16 @@ function TrocosPage() {
   const q = useQuery({
     queryKey: TROCO_KEY,
     queryFn: async (): Promise<TrocoLancamento[]> => {
-      const { data, error } = await supabase.from("troco_lancamentos").select("*").order("data", { ascending: false }).order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []).map((r) => ({ id: r.id, colaborador: r.colaborador, tipo: r.tipo as TipoTroco, valor: Number(r.valor), data: r.data, motivo: r.motivo, viagem: r.viagem }));
+      const PAGE = 1000;
+      const out: TrocoLancamento[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await supabase.from("troco_lancamentos").select("*").order("data", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: false }).range(from, from + PAGE - 1);
+        if (error) throw error;
+        const rows = data ?? [];
+        out.push(...rows.map((r) => ({ id: r.id, colaborador: r.colaborador, tipo: r.tipo as TipoTroco, valor: Number(r.valor), data: r.data, motivo: r.motivo, viagem: r.viagem, caixaMovimentoId: r.caixa_movimento_id, diariaGrupoId: r.diaria_grupo_id })));
+        if (rows.length < PAGE) break;
+      }
+      return out;
     },
   });
   const lanc = q.data ?? [];
@@ -64,6 +71,26 @@ function TrocosPage() {
     if (!isFinite(v) || v <= 0) { toast.error("Informe um valor maior que zero."); return; }
     setSalvando(true);
     try {
+      if (!form.id && (form.tipo === "pago_deve" || form.tipo === "pago_receber")) {
+        const { error } = await supabase.rpc("caixa_registrar_acerto", {
+          _colaborador: form.colaborador.trim(),
+          _tipo: form.tipo,
+          _valor: v,
+          _data: form.data,
+          _hora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", hour12: false }),
+          _viagem: form.viagem,
+          _motivo: form.motivo,
+        });
+        if (error) throw error;
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: TROCO_KEY }),
+          qc.invalidateQueries({ queryKey: ["caixa_movimentos"] }),
+          qc.invalidateQueries({ queryKey: ["caixa_totais"] }),
+        ]);
+        toast.success(form.tipo === "pago_deve" ? "Troco recebido no Caixa de Viagens." : "Reembolso pago pelo Caixa de Viagens.");
+        setForm(null);
+        return;
+      }
       const row = { colaborador: form.colaborador.trim(), tipo: form.tipo, valor: v, data: form.data, motivo: form.motivo, viagem: form.viagem };
       if (form.id) {
         const { error } = await supabase.from("troco_lancamentos").update(row).eq("id", form.id);
@@ -97,7 +124,10 @@ function TrocosPage() {
       <main className="mx-auto max-w-6xl space-y-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button asChild variant="outline" size="sm"><Link to="/diarias"><ArrowLeft className="mr-2 h-4 w-4" />Voltar às diárias</Link></Button>
-          {!somenteLeitura && <Button size="sm" onClick={() => setForm(novo())}><Plus className="mr-2 h-4 w-4" />Novo lançamento</Button>}
+          <div className="flex gap-2">
+            <Button asChild size="sm" variant="outline"><Link to="/caixa"><HandCoins className="mr-2 h-4 w-4" />Caixa de Viagens</Link></Button>
+            {!somenteLeitura && <Button size="sm" onClick={() => setForm(novo())}><Plus className="mr-2 h-4 w-4" />Novo lançamento</Button>}
+          </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <Resumo label="Funcionários devem" valor={formatarMoeda(totDeve)} cls="text-destructive" />
@@ -137,19 +167,19 @@ function TrocosPage() {
         <DialogContent>
           <DialogHeader><DialogTitle>{form?.id ? "Editar lançamento" : "Novo lançamento"}</DialogTitle></DialogHeader>
           {form && <div className="grid gap-3">
-            <div><Label>Funcionário</Label>
-              <Input list="troco-funcionarios" value={form.colaborador} onChange={(e) => setForm({ ...form, colaborador: e.target.value })} />
+            <div><Label htmlFor="troco-funcionario">Funcionário</Label>
+              <Input id="troco-funcionario" list="troco-funcionarios" value={form.colaborador} onChange={(e) => setForm({ ...form, colaborador: e.target.value })} />
               <datalist id="troco-funcionarios">{nomes.map((n) => <option key={n} value={n} />)}</datalist></div>
-            <div><Label>Tipo</Label>
-              <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value as TipoTroco })}>
+            <div><Label htmlFor="troco-tipo">Tipo</Label>
+              <select id="troco-tipo" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value as TipoTroco })}>
                 {Object.entries(TIPOS_TROCO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select></div>
             <div className="grid grid-cols-2 gap-3">
-              <div><Label>Valor (R$)</Label><Input inputMode="decimal" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} /></div>
-              <div><Label>Data</Label><Input type="date" value={form.data} onChange={(e) => setForm({ ...form, data: e.target.value })} /></div>
+              <div><Label htmlFor="troco-valor">Valor (R$)</Label><Input id="troco-valor" inputMode="decimal" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} /></div>
+              <div><Label htmlFor="troco-data">Data</Label><Input id="troco-data" type="date" value={form.data} onChange={(e) => setForm({ ...form, data: e.target.value })} /></div>
             </div>
-            <div><Label>Viagem / cliente</Label><Input value={form.viagem} placeholder="Ex.: viagem Tamires 10/11" onChange={(e) => setForm({ ...form, viagem: e.target.value })} /></div>
-            <div><Label>Motivo / descrição</Label><Textarea value={form.motivo} onChange={(e) => setForm({ ...form, motivo: e.target.value })} /></div>
+            <div><Label htmlFor="troco-viagem">Viagem / cliente</Label><Input id="troco-viagem" value={form.viagem} placeholder="Ex.: viagem Tamires 10/11" onChange={(e) => setForm({ ...form, viagem: e.target.value })} /></div>
+            <div><Label htmlFor="troco-motivo">Motivo / descrição</Label><Textarea id="troco-motivo" value={form.motivo} onChange={(e) => setForm({ ...form, motivo: e.target.value })} /></div>
           </div>}
           <DialogFooter>
             <Button variant="outline" onClick={() => setForm(null)}>Cancelar</Button>
@@ -168,8 +198,9 @@ function TrocosPage() {
                 <div className="min-w-0">
                   <div><span className={`font-semibold ${corTipo[l.tipo]}`}>{TIPOS_TROCO[l.tipo]}</span> · {formatarMoeda(l.valor)} · {formatarData(l.data)}</div>
                   {(l.viagem || l.motivo) && <div className="text-muted-foreground">{[l.viagem, l.motivo].filter(Boolean).join(" — ")}</div>}
+                  {(l.caixaMovimentoId || l.diariaGrupoId) && <div className="mt-1 text-xs text-primary">Integrado ao Caixa de Viagens</div>}
                 </div>
-                {!somenteLeitura && <div className="flex shrink-0 gap-1">
+                {!somenteLeitura && !l.caixaMovimentoId && !l.diariaGrupoId && <div className="flex shrink-0 gap-1">
                   <Button size="icon" variant="ghost" aria-label="Editar" onClick={() => { setHist(null); setForm({ id: l.id, colaborador: l.colaborador, tipo: l.tipo, valor: String(l.valor), data: l.data, motivo: l.motivo, viagem: l.viagem }); }}><Pencil className="h-4 w-4" /></Button>
                   <Button size="icon" variant="ghost" aria-label="Excluir" onClick={() => excluir(l.id)}><Trash2 className="h-4 w-4" /></Button>
                 </div>}

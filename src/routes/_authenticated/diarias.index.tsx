@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Coins } from "lucide-react";
+import { Coins, HandCoins } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
@@ -305,6 +305,13 @@ function DiariasPage() {
 
           <Button variant="ghost" onClick={limpar}>
             Limpar
+          </Button>
+
+          <Button asChild variant="outline">
+            <Link to="/caixa">
+              <HandCoins className="mr-2 h-4 w-4" />
+              Caixa
+            </Link>
           </Button>
 
           <Button variant="outline" onClick={exportar}>

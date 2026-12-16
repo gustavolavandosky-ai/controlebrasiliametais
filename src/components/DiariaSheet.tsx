@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Sheet,
   SheetContent,
@@ -26,16 +28,18 @@ import {
 } from "@/lib/diarias-store";
 import { toast } from "sonner";
 import { useAbastecimento } from "@/lib/abastecimento-store";
+import { diariaUsaCaixa, INICIO_CAIXA_OBRIGATORIO, trocoPorValorEntregue } from "@/lib/caixa";
 
 interface Props {
   grupo: Diaria[] | null;
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  caixaPadrao?: boolean;
 }
 
 const SEM_EQUIPE = "__sem";
 
-export function DiariaSheet({ grupo, open, onOpenChange }: Props) {
+export function DiariaSheet({ grupo, open, onOpenChange, caixaPadrao = false }: Props) {
   const { colaboradores, tipos, destinos, equipes, salvarGrupo } = useDiarias();
   const { veiculos } = useAbastecimento();
   const base = grupo?.[0] ?? null;
@@ -49,7 +53,25 @@ export function DiariaSheet({ grupo, open, onOpenChange }: Props) {
   const [veiculoId, setVeiculoId] = useState("");
   const [situacao, setSituacao] = useState<Situacao>("pago");
   const [troco, setTroco] = useState("");
+  const [valorEntregue, setValorEntregue] = useState("");
+  const [pagarCaixa, setPagarCaixa] = useState(caixaPadrao);
   const [observacao, setObservacao] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  const grupoId = base?.grupoId ?? null;
+  const caixaGrupoQuery = useQuery({
+    queryKey: ["caixa_diaria_grupo", grupoId],
+    enabled: open && !!grupoId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("caixa_movimentos")
+        .select("id")
+        .eq("diaria_grupo_id", grupoId!)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -63,6 +85,8 @@ export function DiariaSheet({ grupo, open, onOpenChange }: Props) {
       setVeiculoId(base.veiculoId ?? "");
       setSituacao(base.situacao);
       setTroco(base.troco === null ? "" : String(base.troco));
+      setValorEntregue(String(base.valor + (base.troco ?? 0)));
+      setPagarCaixa(base.data >= INICIO_CAIXA_OBRIGATORIO);
       setObservacao(base.observacao);
     } else {
       setData(new Date().toISOString().slice(0, 10));
@@ -74,6 +98,8 @@ export function DiariaSheet({ grupo, open, onOpenChange }: Props) {
       setVeiculoId("");
       setSituacao("pago");
       setTroco("");
+      setValorEntregue("");
+      setPagarCaixa(caixaPadrao);
       setObservacao("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,10 +120,42 @@ export function DiariaSheet({ grupo, open, onOpenChange }: Props) {
     if (t && !valor) setValor(String(t.valorPadrao));
   };
 
+  useEffect(() => {
+    if (open && caixaGrupoQuery.data) setPagarCaixa(true);
+  }, [open, caixaGrupoQuery.data]);
+
   const valorNumero = parseFloat(valor.replace(",", ".")) || 0;
+  const trocoNumero = parseFloat(troco.replace(",", ".")) || 0;
+  const entregueNumero = parseFloat(valorEntregue.replace(",", ".")) || 0;
   const totalGrupo = valorNumero * selecionados.length;
+  const totalTroco = trocoNumero * selecionados.length;
+  const totalEntregue = totalGrupo + totalTroco;
+  const caixaObrigatorio = diariaUsaCaixa(data);
+  const caixaMarcado = caixaObrigatorio || pagarCaixa;
+
+  const mudarValor = (texto: string) => {
+    setValor(texto);
+    if (!valorEntregue) return;
+    const v = parseFloat(texto.replace(",", ".")) || 0;
+    setTroco(String(trocoPorValorEntregue(v, entregueNumero)));
+  };
+
+  const mudarValorEntregue = (texto: string) => {
+    setValorEntregue(texto);
+    const entregue = parseFloat(texto.replace(",", "."));
+    if (!isFinite(entregue)) { setTroco(""); return; }
+    setTroco(String(trocoPorValorEntregue(valorNumero, entregue)));
+  };
+
+  const mudarTroco = (texto: string) => {
+    setTroco(texto);
+    if (!caixaMarcado) return;
+    const t = parseFloat(texto.replace(",", ".")) || 0;
+    setValorEntregue(String(Math.round((valorNumero + t) * 100) / 100));
+  };
 
   const salvar = async () => {
+    if (salvando) return;
     if (selecionados.length === 0) {
       toast.error("Escolha ao menos um colaborador");
       return;
@@ -108,6 +166,20 @@ export function DiariaSheet({ grupo, open, onOpenChange }: Props) {
       return;
     }
     const t = troco.trim() === "" ? null : parseFloat(troco.replace(",", "."));
+    if (t !== null && (!isFinite(t) || t < 0)) {
+      toast.error("Troco inválido");
+      return;
+    }
+    if (caixaMarcado) {
+      if (!isFinite(entregueNumero) || entregueNumero <= 0 || entregueNumero < v) {
+        toast.error("O valor entregue deve ser igual ou maior que a despesa");
+        return;
+      }
+      if (Math.abs(entregueNumero - v - (t ?? 0)) > 0.001) {
+        toast.error("O valor entregue deve ser a despesa mais o troco");
+        return;
+      }
+    }
     const linhas = selecionados.map((nome) => ({
       data,
       colaborador: nome,
@@ -120,12 +192,22 @@ export function DiariaSheet({ grupo, open, onOpenChange }: Props) {
       troco: t !== null && isFinite(t) ? t : null,
       observacao,
     }));
+    setSalvando(true);
     try {
-      await salvarGrupo(linhas, grupo ? grupo.map((g) => g.id) : []);
-      toast.success(grupo ? "Lançamento atualizado" : "Lançamento registrado");
+      await salvarGrupo(linhas, grupo ? grupo.map((g) => g.id) : [], {
+        pagar: caixaMarcado,
+        grupoEraDoCaixa: !!caixaGrupoQuery.data,
+      });
+      toast.success(
+        caixaMarcado
+          ? `${grupo ? "Lançamento atualizado" : "Lançamento registrado"}: ${formatarMoeda(totalEntregue)} retirados do caixa`
+          : grupo ? "Lançamento atualizado" : "Lançamento registrado",
+      );
       onOpenChange(false);
     } catch (err) {
       toast.error("Erro ao salvar: " + (err as Error).message);
+    } finally {
+      setSalvando(false);
     }
   };
 
@@ -211,7 +293,7 @@ export function DiariaSheet({ grupo, open, onOpenChange }: Props) {
                 id="diaria-valor"
                 inputMode="decimal"
                 value={valor}
-                onChange={(e) => setValor(e.target.value)}
+                onChange={(e) => mudarValor(e.target.value)}
                 placeholder="0,00"
               />
             </div>
@@ -221,7 +303,7 @@ export function DiariaSheet({ grupo, open, onOpenChange }: Props) {
                 id="diaria-troco"
                 inputMode="decimal"
                 value={troco}
-                onChange={(e) => setTroco(e.target.value)}
+                onChange={(e) => mudarTroco(e.target.value)}
                 placeholder="opcional"
               />
             </div>
@@ -268,7 +350,7 @@ export function DiariaSheet({ grupo, open, onOpenChange }: Props) {
 
           <div className="grid gap-2">
             <Label htmlFor="diaria-situacao">Situação</Label>
-            <Select value={situacao} onValueChange={(v) => setSituacao(v as Situacao)}>
+            <Select value={situacao} onValueChange={(v) => { setSituacao(v as Situacao); if (v === "pendente" && !caixaObrigatorio) setPagarCaixa(false); }}>
               <SelectTrigger id="diaria-situacao">
                 <SelectValue />
               </SelectTrigger>
@@ -277,6 +359,45 @@ export function DiariaSheet({ grupo, open, onOpenChange }: Props) {
                 <SelectItem value="pendente">Pendente</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="grid gap-3 rounded-md border border-primary/40 bg-card p-3">
+            <div className="flex items-start gap-2">
+              <Checkbox
+                id="diaria-caixa"
+                checked={caixaMarcado}
+                disabled={caixaObrigatorio}
+                onCheckedChange={(checked) => {
+                  setPagarCaixa(checked === true);
+                  if (checked === true && !valorEntregue) setValorEntregue(valor);
+                }}
+              />
+              <div className="grid gap-1">
+                <Label htmlFor="diaria-caixa">Retirar do Caixa de Viagens</Label>
+                <p className="text-xs text-muted-foreground">
+                  {caixaObrigatorio
+                    ? "Obrigatório para todas as diárias desde 14/12/2026."
+                    : "Opcional somente para lançamentos anteriores a 14/12/2026."}
+                </p>
+              </div>
+            </div>
+            {caixaMarcado && <>
+              <div className="grid gap-2">
+                <Label htmlFor="diaria-entregue">Valor entregue por pessoa (R$)</Label>
+                <Input
+                  id="diaria-entregue"
+                  inputMode="decimal"
+                  value={valorEntregue}
+                  onChange={(e) => mudarValorEntregue(e.target.value)}
+                  placeholder="Ex.: 50,00"
+                />
+              </div>
+              <div className="rounded-md bg-muted px-3 py-2 text-sm">
+                <p>Despesa: <strong>{formatarMoeda(totalGrupo)}</strong> · Troco a devolver: <strong>{formatarMoeda(totalTroco)}</strong></p>
+                <p className="mt-1 text-primary">Saída total do caixa: <strong>{formatarMoeda(totalEntregue)}</strong></p>
+                <p className="mt-1 text-xs text-muted-foreground">O troco fica pendente em Trocos até você dar baixa no recebimento.</p>
+              </div>
+            </>}
           </div>
 
           <div className="grid gap-2">
@@ -290,8 +411,8 @@ export function DiariaSheet({ grupo, open, onOpenChange }: Props) {
             />
           </div>
 
-          <Button className="mt-2 w-full" onClick={() => void salvar()}>
-            Salvar
+          <Button className="mt-2 w-full" disabled={salvando || (!!grupo && caixaGrupoQuery.isLoading)} onClick={() => void salvar()}>
+            {salvando ? "Salvando..." : "Salvar"}
           </Button>
         </div>
       </SheetContent>

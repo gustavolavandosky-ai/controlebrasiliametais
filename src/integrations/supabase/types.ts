@@ -1226,6 +1226,7 @@ export type Database = {
     }
     Functions: {
       caixa_excluir_diarias: { Args: { _ids: string[] }; Returns: undefined }
+      caixa_importar_diarias: { Args: { _linhas: Json }; Returns: number }
       caixa_registrar_acerto: {
         Args: {
           _colaborador: string
