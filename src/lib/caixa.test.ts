@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { diariaUsaCaixa, saldoCaixa, saldosAposMovimento, trocoPorValorEntregue, valoresDespacho, type CaixaMovimento } from "./caixa";
 
 describe("Caixa de Viagens", () => {
-  it("torna o caixa obrigatório exatamente a partir de 14/12/2026", () => {
-    expect(diariaUsaCaixa("2026-12-13")).toBe(false);
-    expect(diariaUsaCaixa("2026-12-14")).toBe(true);
-    expect(diariaUsaCaixa("2026-12-15")).toBe(true);
+  it("só retira do caixa quando a opção é selecionada", () => {
+    expect(diariaUsaCaixa(false)).toBe(false);
+    expect(diariaUsaCaixa(true)).toBe(true);
   });
 
   it("calcula dez de troco quando a despesa é quarenta e foram entregues cinquenta", () => {

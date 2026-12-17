@@ -265,28 +265,16 @@ export function useDiarias() {
     ) => {
       const user_id = await requireUserId();
       const grupoId = crypto.randomUUID();
-      if (caixa.pagar || caixa.grupoEraDoCaixa) {
-        const linhasCaixa = linhas.map((l) => {
-          const { user_id: _ignored, ...row } = toRow({ ...l, grupoId }, user_id);
-          return row;
-        });
-        const { error } = await supabase.rpc("caixa_salvar_diarias", {
-          _linhas: linhasCaixa,
-          _substituir_ids: substituirIds,
-          _grupo_id: grupoId,
-          _pagar_caixa: caixa.pagar,
-        });
-        if (error) throw error;
-        await invalidate();
-        return;
-      }
-      if (substituirIds.length > 0) {
-        const { error } = await supabase.from("diarias").delete().in("id", substituirIds);
-        if (error) throw error;
-      }
-      const { error } = await supabase
-        .from("diarias")
-        .insert(linhas.map((l) => toRow({ ...l, grupoId }, user_id)));
+      const linhasCaixa = linhas.map((l) => {
+        const { user_id: _ignored, ...row } = toRow({ ...l, grupoId }, user_id);
+        return row;
+      });
+      const { error } = await supabase.rpc("caixa_salvar_diarias", {
+        _linhas: linhasCaixa,
+        _substituir_ids: substituirIds,
+        _grupo_id: grupoId,
+        _pagar_caixa: caixa.pagar,
+      });
       if (error) throw error;
       await invalidate();
     },
@@ -294,11 +282,11 @@ export function useDiarias() {
   );
 
   const importarDiarias = useCallback(
-    async (rows: DiariaInput[]) => {
+    async (rows: DiariaInput[], pagarCaixa = false) => {
       const user_id = await requireUserId();
       const linhas = rows.map((r) => {
         const { user_id: _ignored, ...row } = toRow(r, user_id);
-        return row;
+        return { ...row, pagar_caixa: pagarCaixa };
       });
       const { data, error } = await supabase.rpc("caixa_importar_diarias", { _linhas: linhas });
       if (error) throw error;

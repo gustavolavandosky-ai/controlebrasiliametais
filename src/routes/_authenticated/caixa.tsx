@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDownToLine, ArrowLeft, ArrowUpFromLine, Coins, HandCoins, Plus, WalletCards } from "lucide-react";
+import { ArrowDownToLine, ArrowLeft, ArrowUpFromLine, Coins, HandCoins, Plus, Pencil, WalletCards } from "lucide-react";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/AppHeader";
 import { DiariaSheet } from "@/components/DiariaSheet";
@@ -12,8 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { useAccess } from "@/hooks/use-access";
-import { dataLocal, ehEntradaCaixa, horaLocal, saldosAposMovimento, TIPOS_CAIXA, useCaixa } from "@/lib/caixa";
-import { formatarData, formatarMoeda } from "@/lib/diarias-store";
+import { dataLocal, ehEntradaCaixa, horaLocal, saldosAposMovimento, TIPOS_CAIXA, useCaixa, type CaixaMovimento } from "@/lib/caixa";
+import { formatarData, formatarMoeda, useDiarias, type Diaria } from "@/lib/diarias-store";
 
 interface BuscaCaixa { periodo?: string; pagina?: number }
 
@@ -45,7 +45,11 @@ const POR_PAGINA = 50;
 
 function CaixaPage() {
   const { somenteLeitura } = useAccess();
-  const { movimentos, saldosTrocos, totais, carregando, erro, salvarSimples, registrarAcerto, refetch } = useCaixa();
+  const { movimentos, saldosTrocos, totais, carregando, erro, salvarSimples, registrarAcerto, editarMovimento, refetch } = useCaixa();
+  const { diarias } = useDiarias();
+  const [editando, setEditando] = useState<CaixaMovimento | null>(null);
+  const [valorEdicao, setValorEdicao] = useState("");
+  const [grupoEdicao, setGrupoEdicao] = useState<Diaria[] | null>(null);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const [simples, setSimples] = useState<SimplesForm | null>(null);
@@ -125,6 +129,33 @@ function CaixaPage() {
     finally { setSalvando(false); }
   }
 
+  function abrirEdicao(m: CaixaMovimento) {
+    if (m.diariaGrupoId) {
+      const grupo = diarias.filter((d) => d.grupoId === m.diariaGrupoId);
+      if (grupo.length === 0) { toast.error("Diárias vinculadas não encontradas. Atualize a tela."); return; }
+      setGrupoEdicao(grupo);
+      setDespachoAberto(true);
+      return;
+    }
+    setEditando({ ...m });
+    setValorEdicao(String(m.valor));
+  }
+
+  async function salvarEdicao() {
+    if (!editando || salvando) return;
+    const valor = numero(valorEdicao);
+    if (!Number.isFinite(valor) || valor <= 0 || !editando.data || !editando.hora) {
+      toast.error("Informe valor positivo, data e horário."); return;
+    }
+    setSalvando(true);
+    try {
+      await editarMovimento({ ...editando, valor });
+      toast.success("Lançamento atualizado no Caixa e nos acertos vinculados.");
+      setEditando(null);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível editar."); }
+    finally { setSalvando(false); }
+  }
+
   function abrirAcerto(tipo: AcertoForm["tipo"]) {
     const primeiro = saldosTrocos.find((s) => tipo === "pago_deve" ? s.deve > 0 : s.receber > 0);
     setAcerto(novoAcerto(tipo, primeiro?.colaborador ?? "", String(primeiro ? tipo === "pago_deve" ? primeiro.deve : primeiro.receber : "")));
@@ -156,7 +187,7 @@ function CaixaPage() {
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => setSimples(novoSimples("suprimento"))}><ArrowDownToLine className="mr-2 h-4 w-4" />Peguei da firma</Button>
             <Button variant="outline" onClick={() => setSimples(novoSimples("devolucao_principal"))}><ArrowUpFromLine className="mr-2 h-4 w-4" />Devolvi para a firma</Button>
-            <Button variant="secondary" onClick={() => setDespachoAberto(true)}><Plus className="mr-2 h-4 w-4" />Novo despacho / viagem</Button>
+            <Button variant="secondary" onClick={() => { setGrupoEdicao(null); setDespachoAberto(true); }}><Plus className="mr-2 h-4 w-4" />Novo despacho / viagem</Button>
             <Button variant="outline" onClick={() => abrirAcerto("pago_deve")}><HandCoins className="mr-2 h-4 w-4" />Receber troco</Button>
             <Button variant="outline" onClick={() => abrirAcerto("pago_receber")}><Coins className="mr-2 h-4 w-4" />Pagar reembolso</Button>
           </div>
@@ -170,10 +201,10 @@ function CaixaPage() {
           </div>
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader><TableRow><TableHead>Data / hora</TableHead><TableHead>Movimentação</TableHead><TableHead>Funcionário / viagem</TableHead><TableHead>Detalhes</TableHead><TableHead className="text-right">Entrada</TableHead><TableHead className="text-right">Saída</TableHead><TableHead className="text-right">Saldo</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Data / hora</TableHead><TableHead>Movimentação</TableHead><TableHead>Funcionário / viagem</TableHead><TableHead>Detalhes</TableHead><TableHead className="text-right">Entrada</TableHead><TableHead className="text-right">Saída</TableHead><TableHead className="text-right">Saldo</TableHead><TableHead>Ações</TableHead></TableRow></TableHeader>
               <TableBody>
-                {carregando && <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">Carregando movimentações...</TableCell></TableRow>}
-                {!carregando && extrato.length === 0 && <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">Nenhuma movimentação neste período. Comece por “Peguei da firma”.</TableCell></TableRow>}
+                {carregando && <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">Carregando movimentações...</TableCell></TableRow>}
+                {!carregando && extrato.length === 0 && <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">Nenhuma movimentação neste período. Comece por “Peguei da firma”.</TableCell></TableRow>}
                 {extrato.map((m) => {
                   const entrada = ehEntradaCaixa(m.tipo);
                   return <TableRow key={m.id}>
@@ -184,6 +215,7 @@ function CaixaPage() {
                     <TableCell className="text-right font-mono text-positivo">{entrada ? `+ ${formatarMoeda(m.valor)}` : "—"}</TableCell>
                     <TableCell className="text-right font-mono text-negativo">{!entrada ? `− ${formatarMoeda(m.valor)}` : "—"}</TableCell>
                     <TableCell className="text-right font-mono font-semibold">{formatarMoeda(saldos.get(m.id) ?? 0)}</TableCell>
+                    <TableCell>{!somenteLeitura && <Button variant="ghost" size="sm" aria-label={`Editar ${TIPOS_CAIXA[m.tipo]} ${m.id}`} onClick={() => abrirEdicao(m)}><Pencil className="mr-1 h-4 w-4" />Editar</Button>}</TableCell>
                   </TableRow>;
                 })}
               </TableBody>
@@ -219,7 +251,25 @@ function CaixaPage() {
         </DialogContent>
       </Dialog>
 
-      <DiariaSheet grupo={null} open={despachoAberto} onOpenChange={setDespachoAberto} caixaPadrao />
+      <Dialog open={!!editando} onOpenChange={(open) => !salvando && !open && setEditando(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Editar lançamento do Caixa</DialogTitle><DialogDescription>O tipo e o funcionário são preservados. Acertos vinculados são atualizados junto com o Caixa.</DialogDescription></DialogHeader>
+          {editando && <div className="grid gap-3">
+            <p className="text-sm">{TIPOS_CAIXA[editando.tipo]}{editando.colaborador ? ` · ${editando.colaborador}` : ""}</p>
+            <div><Label htmlFor="editar-caixa-valor">Valor (R$)</Label><Input id="editar-caixa-valor" inputMode="decimal" value={valorEdicao} onChange={(e) => setValorEdicao(e.target.value)} /></div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><Label htmlFor="editar-caixa-data">Data</Label><Input id="editar-caixa-data" type="date" value={editando.data} onChange={(e) => setEditando({ ...editando, data: e.target.value })} /></div>
+              <div><Label htmlFor="editar-caixa-hora">Horário</Label><Input id="editar-caixa-hora" type="time" value={editando.hora} onChange={(e) => setEditando({ ...editando, hora: e.target.value })} /></div>
+            </div>
+            <div><Label htmlFor="editar-caixa-viagem">Viagem / cliente</Label><Input id="editar-caixa-viagem" value={editando.viagem} onChange={(e) => setEditando({ ...editando, viagem: e.target.value })} /></div>
+            <div><Label htmlFor="editar-caixa-descricao">Descrição</Label><Input id="editar-caixa-descricao" value={editando.descricao} onChange={(e) => setEditando({ ...editando, descricao: e.target.value })} /></div>
+            <div><Label htmlFor="editar-caixa-obs">Motivo / observação</Label><Textarea id="editar-caixa-obs" value={editando.observacao} onChange={(e) => setEditando({ ...editando, observacao: e.target.value })} /></div>
+          </div>}
+          <DialogFooter><Button variant="outline" disabled={salvando} onClick={() => setEditando(null)}>Cancelar</Button><Button disabled={salvando} onClick={() => void salvarEdicao()}>{salvando ? "Salvando..." : "Salvar alterações"}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <DiariaSheet grupo={grupoEdicao} open={despachoAberto} onOpenChange={setDespachoAberto} caixaPadrao />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 # Tarefas atuais
 
-- [ ] Criar o Caixa de Viagens com saldo, suprimentos e devoluções ao caixa principal.
-- [ ] Tornar o caixa obrigatório em todas as diárias desde 14/12/2026, inclusive nas já lançadas.
-- [ ] Ligar valor entregue, despesa e troco pendente, sem duplicar movimentações.
-- [ ] Integrar recebimento de trocos e pagamento de reembolsos.
-- [ ] Testar cálculos, gravações e telas do caixa sem publicar.
+- [x] Tornar a retirada de diárias e importações opcional em qualquer data, calculando troco pelo valor entregue.
+- [x] Remover o suprimento temporário deixado no teste anterior.
+- [x] Adicionar edição do Caixa com sincronização de diárias e acertos.
+- [ ] Concluir testes de cálculos e fluxo completo na tela, removendo somente registros de teste.
+- [ ] Resetar somente o Caixa após os testes; preservar todas as diárias, trocos e reembolsos.

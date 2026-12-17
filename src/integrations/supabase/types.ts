@@ -1225,6 +1225,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      caixa_editar_movimento: {
+        Args: {
+          _data: string
+          _descricao: string
+          _hora: string
+          _id: string
+          _observacao: string
+          _valor: number
+          _viagem: string
+        }
+        Returns: undefined
+      }
       caixa_excluir_diarias: { Args: { _ids: string[] }; Returns: undefined }
       caixa_importar_diarias: { Args: { _linhas: Json }; Returns: number }
       caixa_registrar_acerto: {

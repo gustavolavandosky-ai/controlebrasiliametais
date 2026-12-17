@@ -7,6 +7,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -54,6 +56,7 @@ export function DiariasImportDialog({
 }) {
   const { importarDiarias } = useDiarias();
   const [linhas, setLinhas] = useState<DiariaInput[]>([]);
+  const [pagarCaixa, setPagarCaixa] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
   const ler = async (file: File) => {
@@ -103,7 +106,7 @@ export function DiariasImportDialog({
   const confirmar = async () => {
     setSalvando(true);
     try {
-      const n = await importarDiarias(linhas);
+      const n = await importarDiarias(linhas, pagarCaixa);
       toast.success(`${n} diárias importadas`);
       setLinhas([]);
       onOpenChange(false);
@@ -127,7 +130,7 @@ export function DiariasImportDialog({
           <DialogTitle>Importar diárias</DialogTitle>
           <DialogDescription>
             Planilha com as colunas Data, Colaborador, Tipo, Valor, Destino, Situação e
-            Troco. Desde 14/12/2026, Valor + Troco será retirado do Caixa de Viagens.
+            Troco. A retirada do Caixa de Viagens é opcional.
           </DialogDescription>
         </DialogHeader>
 
@@ -139,6 +142,11 @@ export function DiariasImportDialog({
             if (f) void ler(f);
           }}
         />
+
+        <div className="flex items-center gap-2">
+          <Checkbox id="importar-caixa" checked={pagarCaixa} onCheckedChange={(v) => setPagarCaixa(v === true)} />
+          <Label htmlFor="importar-caixa">Retirar os valores importados do Caixa de Viagens</Label>
+        </div>
 
         {linhas.length > 0 && (
           <>

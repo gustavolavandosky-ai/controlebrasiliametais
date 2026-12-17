@@ -6,9 +6,7 @@ import { saldosTroco, type TrocoLancamento } from "@/lib/trocos";
 export const CAIXA_KEY = ["caixa_movimentos"];
 export const CAIXA_TOTAIS_KEY = ["caixa_totais"];
 export const TROCOS_KEY = ["troco_lancamentos"];
-export const INICIO_CAIXA_OBRIGATORIO = "2026-12-14";
-
-export const diariaUsaCaixa = (data: string) => data >= INICIO_CAIXA_OBRIGATORIO;
+export const diariaUsaCaixa = (selecionado: boolean) => selecionado;
 export const trocoPorValorEntregue = (despesa: number, entregue: number) =>
   Math.round(Math.max(0, entregue - despesa) * 100) / 100;
 
@@ -191,7 +189,7 @@ export function useCaixa() {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) throw new Error("Sessão expirada. Entre novamente.");
     const suprimento = input.tipo === "suprimento";
-    const { error } = await supabase.from("caixa_movimentos").insert({
+    const { data: salvo, error } = await supabase.from("caixa_movimentos").insert({
       user_id: u.user.id,
       tipo: input.tipo,
       valor: input.valor,
@@ -199,8 +197,9 @@ export function useCaixa() {
       hora: input.hora,
       descricao: suprimento ? "Dinheiro retirado do caixa principal" : "Dinheiro devolvido ao caixa principal",
       observacao: input.observacao,
-    });
+    }).select("id").single();
     if (error) throw error;
+    if (!salvo?.id) throw new Error("Não foi possível confirmar a movimentação.");
     await refetch();
   }, [refetch]);
 
@@ -226,6 +225,15 @@ export function useCaixa() {
     await refetch();
   }, [refetch]);
 
+  const editarMovimento = useCallback(async (m: CaixaMovimento) => {
+    const { error } = await supabase.rpc("caixa_editar_movimento", {
+      _id: m.id, _valor: m.valor, _data: m.data, _hora: m.hora,
+      _viagem: m.viagem, _descricao: m.descricao, _observacao: m.observacao,
+    });
+    if (error) throw error;
+    await refetch();
+  }, [refetch]);
+
   const movimentos = useMemo(() => movimentosQ.data ?? [], [movimentosQ.data]);
   const trocos = useMemo(() => trocosQ.data ?? [], [trocosQ.data]);
   const saldosTrocos = useMemo(() => saldosTroco(trocos), [trocos]);
@@ -238,6 +246,7 @@ export function useCaixa() {
     carregando: movimentosQ.isLoading || totaisQ.isLoading || trocosQ.isLoading,
     erro: movimentosQ.error ?? totaisQ.error ?? trocosQ.error,
     salvarSimples,
+    editarMovimento,
     registrarAcerto,
     refetch,
   };

@@ -28,7 +28,7 @@ import {
 } from "@/lib/diarias-store";
 import { toast } from "sonner";
 import { useAbastecimento } from "@/lib/abastecimento-store";
-import { diariaUsaCaixa, INICIO_CAIXA_OBRIGATORIO, trocoPorValorEntregue } from "@/lib/caixa";
+import { diariaUsaCaixa, trocoPorValorEntregue } from "@/lib/caixa";
 
 interface Props {
   grupo: Diaria[] | null;
@@ -52,7 +52,6 @@ export function DiariaSheet({ grupo, open, onOpenChange, caixaPadrao = false }: 
   const [destino, setDestino] = useState("");
   const [veiculoId, setVeiculoId] = useState("");
   const [situacao, setSituacao] = useState<Situacao>("pago");
-  const [troco, setTroco] = useState("");
   const [valorEntregue, setValorEntregue] = useState("");
   const [pagarCaixa, setPagarCaixa] = useState(caixaPadrao);
   const [observacao, setObservacao] = useState("");
@@ -84,9 +83,8 @@ export function DiariaSheet({ grupo, open, onOpenChange, caixaPadrao = false }: 
       setDestino(base.destino);
       setVeiculoId(base.veiculoId ?? "");
       setSituacao(base.situacao);
-      setTroco(base.troco === null ? "" : String(base.troco));
       setValorEntregue(String(base.valor + (base.troco ?? 0)));
-      setPagarCaixa(base.data >= INICIO_CAIXA_OBRIGATORIO);
+      setPagarCaixa(false);
       setObservacao(base.observacao);
     } else {
       setData(new Date().toISOString().slice(0, 10));
@@ -97,7 +95,6 @@ export function DiariaSheet({ grupo, open, onOpenChange, caixaPadrao = false }: 
       setDestino("");
       setVeiculoId("");
       setSituacao("pago");
-      setTroco("");
       setValorEntregue("");
       setPagarCaixa(caixaPadrao);
       setObservacao("");
@@ -121,38 +118,16 @@ export function DiariaSheet({ grupo, open, onOpenChange, caixaPadrao = false }: 
   };
 
   useEffect(() => {
-    if (open && caixaGrupoQuery.data) setPagarCaixa(true);
-  }, [open, caixaGrupoQuery.data]);
+    if (open && base && !caixaGrupoQuery.isLoading && !caixaGrupoQuery.error) setPagarCaixa(!!caixaGrupoQuery.data);
+  }, [open, base, caixaGrupoQuery.data, caixaGrupoQuery.isLoading, caixaGrupoQuery.error]);
 
   const valorNumero = parseFloat(valor.replace(",", ".")) || 0;
-  const trocoNumero = parseFloat(troco.replace(",", ".")) || 0;
+  const trocoNumero = pagarCaixa ? trocoPorValorEntregue(valorNumero, parseFloat(valorEntregue.replace(",", ".")) || 0) : 0;
   const entregueNumero = parseFloat(valorEntregue.replace(",", ".")) || 0;
   const totalGrupo = valorNumero * selecionados.length;
   const totalTroco = trocoNumero * selecionados.length;
   const totalEntregue = totalGrupo + totalTroco;
-  const caixaObrigatorio = diariaUsaCaixa(data);
-  const caixaMarcado = caixaObrigatorio || pagarCaixa;
-
-  const mudarValor = (texto: string) => {
-    setValor(texto);
-    if (!valorEntregue) return;
-    const v = parseFloat(texto.replace(",", ".")) || 0;
-    setTroco(String(trocoPorValorEntregue(v, entregueNumero)));
-  };
-
-  const mudarValorEntregue = (texto: string) => {
-    setValorEntregue(texto);
-    const entregue = parseFloat(texto.replace(",", "."));
-    if (!isFinite(entregue)) { setTroco(""); return; }
-    setTroco(String(trocoPorValorEntregue(valorNumero, entregue)));
-  };
-
-  const mudarTroco = (texto: string) => {
-    setTroco(texto);
-    if (!caixaMarcado) return;
-    const t = parseFloat(texto.replace(",", ".")) || 0;
-    setValorEntregue(String(Math.round((valorNumero + t) * 100) / 100));
-  };
+  const caixaMarcado = diariaUsaCaixa(pagarCaixa);
 
   const salvar = async () => {
     if (salvando) return;
@@ -165,11 +140,7 @@ export function DiariaSheet({ grupo, open, onOpenChange, caixaPadrao = false }: 
       toast.error("Valor inválido");
       return;
     }
-    const t = troco.trim() === "" ? null : parseFloat(troco.replace(",", "."));
-    if (t !== null && (!isFinite(t) || t < 0)) {
-      toast.error("Troco inválido");
-      return;
-    }
+    const t = caixaMarcado ? trocoNumero : null;
     if (caixaMarcado) {
       if (!isFinite(entregueNumero) || entregueNumero <= 0 || entregueNumero < v) {
         toast.error("O valor entregue deve ser igual ou maior que a despesa");
@@ -286,25 +257,15 @@ export function DiariaSheet({ grupo, open, onOpenChange, caixaPadrao = false }: 
             </Select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3">
             <div className="grid gap-2">
               <Label htmlFor="diaria-valor">Valor (R$)</Label>
               <Input
                 id="diaria-valor"
                 inputMode="decimal"
                 value={valor}
-                onChange={(e) => mudarValor(e.target.value)}
+                onChange={(e) => setValor(e.target.value)}
                 placeholder="0,00"
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="diaria-troco">Troco (R$)</Label>
-              <Input
-                id="diaria-troco"
-                inputMode="decimal"
-                value={troco}
-                onChange={(e) => mudarTroco(e.target.value)}
-                placeholder="opcional"
               />
             </div>
           </div>
@@ -350,7 +311,7 @@ export function DiariaSheet({ grupo, open, onOpenChange, caixaPadrao = false }: 
 
           <div className="grid gap-2">
             <Label htmlFor="diaria-situacao">Situação</Label>
-            <Select value={situacao} onValueChange={(v) => { setSituacao(v as Situacao); if (v === "pendente" && !caixaObrigatorio) setPagarCaixa(false); }}>
+            <Select value={situacao} onValueChange={(v) => { setSituacao(v as Situacao); if (v === "pendente") setPagarCaixa(false); }}>
               <SelectTrigger id="diaria-situacao">
                 <SelectValue />
               </SelectTrigger>
@@ -366,7 +327,6 @@ export function DiariaSheet({ grupo, open, onOpenChange, caixaPadrao = false }: 
               <Checkbox
                 id="diaria-caixa"
                 checked={caixaMarcado}
-                disabled={caixaObrigatorio}
                 onCheckedChange={(checked) => {
                   setPagarCaixa(checked === true);
                   if (checked === true && !valorEntregue) setValorEntregue(valor);
@@ -374,11 +334,7 @@ export function DiariaSheet({ grupo, open, onOpenChange, caixaPadrao = false }: 
               />
               <div className="grid gap-1">
                 <Label htmlFor="diaria-caixa">Retirar do Caixa de Viagens</Label>
-                <p className="text-xs text-muted-foreground">
-                  {caixaObrigatorio
-                    ? "Obrigatório para todas as diárias desde 14/12/2026."
-                    : "Opcional somente para lançamentos anteriores a 14/12/2026."}
-                </p>
+                <p className="text-xs text-muted-foreground">Opcional. Marque somente quando o dinheiro sair deste caixa.</p>
               </div>
             </div>
             {caixaMarcado && <>
@@ -388,7 +344,7 @@ export function DiariaSheet({ grupo, open, onOpenChange, caixaPadrao = false }: 
                   id="diaria-entregue"
                   inputMode="decimal"
                   value={valorEntregue}
-                  onChange={(e) => mudarValorEntregue(e.target.value)}
+                  onChange={(e) => setValorEntregue(e.target.value)}
                   placeholder="Ex.: 50,00"
                 />
               </div>
@@ -411,7 +367,7 @@ export function DiariaSheet({ grupo, open, onOpenChange, caixaPadrao = false }: 
             />
           </div>
 
-          <Button className="mt-2 w-full" disabled={salvando || (!!grupo && caixaGrupoQuery.isLoading)} onClick={() => void salvar()}>
+          <Button className="mt-2 w-full" disabled={salvando || (!!grupo && (caixaGrupoQuery.isLoading || !!caixaGrupoQuery.error))} onClick={() => void salvar()}>
             {salvando ? "Salvando..." : "Salvar"}
           </Button>
         </div>

@@ -92,6 +92,13 @@
       "when": 1797418616732,
       "tag": "0012_diarias_obrigatorias_no_caixa_desde_14_12",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797519527991,
+      "tag": "0013_caixa_opcional_edicao_integrada",
+      "breakpoints": true
     }
   ]
 }
